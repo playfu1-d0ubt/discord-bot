@@ -7,13 +7,12 @@ import math
 import os
 import random
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import discord
 from discord.ext import commands
 from dotenv import load_dotenv
-
 from rules import RULES, RULES_INTRO, RULES_TITLE
 
 # ---------------------------------------------------------------- settings
@@ -102,7 +101,7 @@ bot = commands.Bot(
     intents=intents,
     help_command=EmbedHelp(command_attrs={"help": "Show this list, or details about one command."}),
 )
-start_time = datetime.now(timezone.utc)  # remembered so we can work out the uptime
+start_time = datetime.now(UTC)  # remembered so we can work out the uptime
 
 
 # ---------------------------------------------------------------- helper functions
@@ -117,7 +116,7 @@ def latency_ms():
 
 def format_uptime():
     """Turn the time since the bot started into text like '2h 5m 10s'."""
-    seconds = int((datetime.now(timezone.utc) - start_time).total_seconds())
+    seconds = int((datetime.now(UTC) - start_time).total_seconds())
     # divmod gives the whole units and what's left over, e.g. divmod(3725, 3600) is (1, 125)
     days, seconds = divmod(seconds, 86400)
     hours, seconds = divmod(seconds, 3600)
