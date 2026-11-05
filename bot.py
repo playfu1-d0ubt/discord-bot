@@ -135,7 +135,7 @@ start_time = datetime.now(UTC)  # remembered so we can work out the uptime
 
 
 def latency_ms():
-    """The bot's delay to Discord as text, like '42 ms'."""
+    """Return the bot's delay to Discord as text, like '42 ms'."""
     latency = bot.latency
     if math.isnan(latency):  # happens if we ask before the bot has fully connected
         return "unknown"
@@ -166,20 +166,20 @@ def format_uptime():
 
 @bot.event
 async def on_ready():
-    """Runs when the bot has finished connecting to Discord."""
+    """Log a message when the bot has finished connecting to Discord."""
     logger.info("Logged in as %s", bot.user)
 
 
 @bot.event
 async def on_command(ctx):
-    """Runs each time someone uses a real command: write who, what and where to the log."""
+    """Log who used a command, which one, and where."""
     place = ctx.guild.name if ctx.guild else "a direct message"
     logger.info("!%s used by %s in %s", ctx.command, ctx.author, place)
 
 
 @bot.event
 async def on_command_error(ctx, error):
-    """Runs whenever a command fails: reply with a friendly message instead of staying silent."""
+    """Reply with a friendly message when a command fails, instead of staying silent."""
     if isinstance(error, commands.CommandNotFound):
         return  # ignore unknown commands quietly
     if isinstance(error, commands.NoPrivateMessage):
@@ -298,7 +298,7 @@ async def rules(ctx):
 
 @bot.command()
 async def rule(ctx, number: int):
-    """Show one rule by its number, like: !rule 2"""
+    """Show one rule by its number, like: !rule 2."""
     # reject numbers that aren't a real rule
     if not 1 <= number <= len(RULES):
         await ctx.send(
@@ -314,7 +314,7 @@ async def rule(ctx, number: int):
 
 @bot.command()
 async def roll(ctx, dice: int = 2):
-    """Roll dice (2 by default) and see the total, like: !roll 3"""
+    """Roll dice (2 by default) and see the total, like: !roll 3."""
     # stop silly numbers like 0, -2 or 100000
     if not 1 <= dice <= MAX_DICE:
         await ctx.send(f"I can roll between 1 and {MAX_DICE} dice.")
