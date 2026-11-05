@@ -171,6 +171,13 @@ async def on_ready():
 
 
 @bot.event
+async def on_command(ctx):
+    """Runs each time someone uses a real command: write who, what and where to the log."""
+    place = ctx.guild.name if ctx.guild else "a direct message"
+    logger.info("!%s used by %s in %s", ctx.command, ctx.author, place)
+
+
+@bot.event
 async def on_command_error(ctx, error):
     """Runs whenever a command fails: reply with a friendly message instead of staying silent."""
     if isinstance(error, commands.CommandNotFound):
