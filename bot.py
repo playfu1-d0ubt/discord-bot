@@ -3,6 +3,8 @@
 Commands: !ping, !info, !userinfo, !avatar, !rules, !rule, !roll and !help.
 Run it with:  python bot.py   (it needs DISCORD_TOKEN in a .env file)
 """
+
+import logging
 import math
 import os
 import random
@@ -13,6 +15,7 @@ from pathlib import Path
 import discord
 from discord.ext import commands
 from dotenv import load_dotenv
+
 from rules import RULES, RULES_INTRO, RULES_TITLE
 
 # ---------------------------------------------------------------- settings
@@ -20,9 +23,18 @@ from rules import RULES, RULES_INTRO, RULES_TITLE
 load_dotenv()  # reads DISCORD_TOKEN from your .env file
 TOKEN = os.getenv("DISCORD_TOKEN")
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+logger = logging.getLogger("bot")  # my bot's own named voice
+
 BOT_DESCRIPTION = "A small bot built with Python and discord.py."
 EMBED_COLOUR = discord.Colour.red()  # the colour bar down the side of every embed
-BANNER_PATH = Path(__file__).parent / "assets" / "rules_banner.webp"  # shown by !rules (optional)
+BANNER_PATH = (
+    Path(__file__).parent / "assets" / "rules_banner.webp"
+)  # shown by !rules (optional)
 MAX_DICE = 10  # the most dice !roll will roll at once
 
 # which commands appear under which heading in !help
@@ -37,6 +49,7 @@ HELP_CATEGORIES = {
 
 # ---------------------------------------------------------------- help command
 
+
 class EmbedHelp(commands.HelpCommand):
     """A !help command that replies with an embed instead of plain text."""
 
@@ -44,7 +57,9 @@ class EmbedHelp(commands.HelpCommand):
         """!help on its own: every command, grouped by category."""
         bot = self.context.bot
         prefix = self.context.clean_prefix  # the "!" in front of commands
-        available = {command.name: command for command in bot.commands if not command.hidden}
+        available = {
+            command.name: command for command in bot.commands if not command.hidden
+        }
 
         embed = discord.Embed(
             title=f"{bot.user.name} commands",
@@ -63,7 +78,11 @@ class EmbedHelp(commands.HelpCommand):
                 embed.add_field(name=category, value="\n".join(lines), inline=False)
 
         # any command not in HELP_CATEGORIES goes here, so new commands never go missing
-        others = [self.describe(command, prefix) for name, command in sorted(available.items()) if name not in listed]
+        others = [
+            self.describe(command, prefix)
+            for name, command in sorted(available.items())
+            if name not in listed
+        ]
         if others:
             embed.add_field(name="Other", value="\n".join(others), inline=False)
 
@@ -73,8 +92,14 @@ class EmbedHelp(commands.HelpCommand):
     async def send_command_help(self, command):
         """!help <command>: the full description of one command."""
         prefix = self.context.clean_prefix
-        usage = f"{prefix}{command.qualified_name} {command.signature}".strip()  # e.g. "!rule <number>"
-        embed = discord.Embed(title=usage, description=command.help or "No description yet.", colour=EMBED_COLOUR)
+        usage = (
+            f"{prefix}{command.qualified_name} {command.signature}".strip()
+        )  # e.g. "!rule <number>"
+        embed = discord.Embed(
+            title=usage,
+            description=command.help or "No description yet.",
+            colour=EMBED_COLOUR,
+        )
         await self.get_destination().send(embed=embed)
 
     async def send_error_message(self, error):
@@ -99,12 +124,15 @@ intents.message_content = True
 bot = commands.Bot(
     command_prefix="!",
     intents=intents,
-    help_command=EmbedHelp(command_attrs={"help": "Show this list, or details about one command."}),
+    help_command=EmbedHelp(
+        command_attrs={"help": "Show this list, or details about one command."}
+    ),
 )
 start_time = datetime.now(UTC)  # remembered so we can work out the uptime
 
 
 # ---------------------------------------------------------------- helper functions
+
 
 def latency_ms():
     """The bot's delay to Discord as text, like '42 ms'."""
@@ -135,6 +163,7 @@ def format_uptime():
 
 # ---------------------------------------------------------------- events
 
+
 @bot.event
 async def on_ready():
     """Runs when the bot has finished connecting to Discord."""
@@ -152,7 +181,9 @@ async def on_command_error(ctx, error):
         await ctx.send("I couldn't find that member.")
     elif isinstance(error, (commands.BadArgument, commands.MissingRequiredArgument)):
         # e.g. "!rule abc" or "!rule" with no number
-        await ctx.send(f"I couldn't understand that. Try `!help {ctx.command}` to see how to use it.")
+        await ctx.send(
+            f"I couldn't understand that. Try `!help {ctx.command}` to see how to use it."
+        )
     else:
         # something unexpected: print it in the terminal so it can be fixed, and tell the user
         print(f"Error in !{ctx.command}: {error}")
@@ -160,6 +191,7 @@ async def on_command_error(ctx, error):
 
 
 # ---------------------------------------------------------------- commands
+
 
 @bot.command()
 async def ping(ctx):
@@ -172,7 +204,9 @@ async def ping(ctx):
 async def info(ctx):
     """Show details about the bot and this server."""
     guild = ctx.guild  # the server the command was used in
-    embed = discord.Embed(title=f"About {bot.user.name}", description=BOT_DESCRIPTION, colour=EMBED_COLOUR)
+    embed = discord.Embed(
+        title=f"About {bot.user.name}", description=BOT_DESCRIPTION, colour=EMBED_COLOUR
+    )
 
     # first section: the bot
     embed.add_field(
@@ -212,9 +246,17 @@ async def userinfo(ctx, member: discord.Member = None):
     embed.add_field(name="Username", value=member.name, inline=True)
     embed.add_field(name="Top role", value=member.top_role.name, inline=True)
     # joined_at can be empty for some members, so check before formatting it
-    joined = discord.utils.format_dt(member.joined_at, "D") if member.joined_at else "Unknown"
+    joined = (
+        discord.utils.format_dt(member.joined_at, "D")
+        if member.joined_at
+        else "Unknown"
+    )
     embed.add_field(name="Joined the server", value=joined, inline=False)
-    embed.add_field(name="Account created", value=discord.utils.format_dt(member.created_at, "D"), inline=False)
+    embed.add_field(
+        name="Account created",
+        value=discord.utils.format_dt(member.created_at, "D"),
+        inline=False,
+    )
     await ctx.send(embed=embed)
 
 
@@ -230,7 +272,9 @@ async def avatar(ctx, member: discord.Member = None):
 @bot.command()
 async def rules(ctx):
     """Show all the server rules."""
-    embed = discord.Embed(title=RULES_TITLE, description=RULES_INTRO, colour=EMBED_COLOUR)
+    embed = discord.Embed(
+        title=RULES_TITLE, description=RULES_INTRO, colour=EMBED_COLOUR
+    )
     # one field per rule, numbered from 1
     for number, text in enumerate(RULES, start=1):
         embed.add_field(name=f"Law {number}", value=text, inline=False)
@@ -240,7 +284,9 @@ async def rules(ctx):
         embed.set_image(url=f"attachment://{BANNER_PATH.name}")
         await ctx.send(embed=embed, file=banner)
     else:
-        await ctx.send(embed=embed)  # no banner file, so send the rules without a picture
+        await ctx.send(
+            embed=embed
+        )  # no banner file, so send the rules without a picture
 
 
 @bot.command()
@@ -248,10 +294,14 @@ async def rule(ctx, number: int):
     """Show one rule by its number, like: !rule 2"""
     # reject numbers that aren't a real rule
     if not 1 <= number <= len(RULES):
-        await ctx.send(f"There's no law {number}. Pick a number from 1 to {len(RULES)}.")
+        await ctx.send(
+            f"There's no law {number}. Pick a number from 1 to {len(RULES)}."
+        )
         return
     # rules are numbered from 1 but a list counts from 0, so take 1 off to find the right one
-    embed = discord.Embed(title=f"Law {number}", description=RULES[number - 1], colour=EMBED_COLOUR)
+    embed = discord.Embed(
+        title=f"Law {number}", description=RULES[number - 1], colour=EMBED_COLOUR
+    )
     await ctx.send(embed=embed)
 
 
@@ -270,7 +320,9 @@ async def roll(ctx, dice: int = 2):
 
     embed = discord.Embed(
         title="Dice roll",
-        description=", ".join(f"**{number}**" for number in rolls),  # each die in bold, separated by commas
+        description=", ".join(
+            f"**{number}**" for number in rolls
+        ),  # each die in bold, separated by commas
         colour=EMBED_COLOUR,
     )
     embed.add_field(name="Total", value=str(sum(rolls)))
@@ -283,18 +335,23 @@ async def roll(ctx, dice: int = 2):
 
 # ---------------------------------------------------------------- start the bot
 
+
 def main():
     """Start the bot, with a clear message for the most common start-up problems."""
     if not TOKEN:
         sys.exit("Error: DISCORD_TOKEN not found. Add it to your .env file.")
     try:
-        bot.run(TOKEN)
+        bot.run(TOKEN, log_handler=None)
     except discord.LoginFailure:
         # Discord didn't accept the token (wrong, or it has been reset)
-        sys.exit("Error: Discord rejected the token. Check DISCORD_TOKEN in .env (you may need to reset it).")
+        sys.exit(
+            "Error: Discord rejected the token. Check DISCORD_TOKEN in .env (you may need to reset it)."
+        )
     except discord.PrivilegedIntentsRequired:
         # the bot needs Message Content Intent but it's switched off in the Developer Portal
-        sys.exit("Error: turn on 'Message Content Intent' on the Bot tab in the Discord Developer Portal.")
+        sys.exit(
+            "Error: turn on 'Message Content Intent' on the Bot tab in the Discord Developer Portal."
+        )
 
 
 if __name__ == "__main__":
