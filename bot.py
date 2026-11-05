@@ -186,7 +186,7 @@ async def on_command_error(ctx, error):
         )
     else:
         # something unexpected: print it in the terminal so it can be fixed, and tell the user
-        print(f"Error in !{ctx.command}: {error}")
+        logger.error("Error in !%s: %s", ctx.command, error, exc_info=error)
         await ctx.send("Something went wrong with that command.")
 
 
