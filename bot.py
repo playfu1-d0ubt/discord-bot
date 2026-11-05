@@ -167,7 +167,7 @@ def format_uptime():
 @bot.event
 async def on_ready():
     """Runs when the bot has finished connecting to Discord."""
-    print(f"Logged in as {bot.user}")
+    logger.info("Logged in as %s", bot.user)
 
 
 @bot.event
