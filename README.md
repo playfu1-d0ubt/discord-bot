@@ -2,7 +2,7 @@
 
 A Discord bot written in Python with [discord.py](https://discordpy.readthedocs.io/). It shows information about the server and its members, posts the server rules, rolls dice, and has a help command that replies with a tidy embed.
 
-It's a rebuild of an earlier now lost bot of mine called Elibot, with more commands, input checking and friendly error messages.
+It's a rebuild of an earlier now lost bot of mine called Elibot, with more commands, input checking, friendly error messages and logging.
 
 ## What it does
 
@@ -22,6 +22,23 @@ All commands start with `!`.
 
 `!info` and `!userinfo` only work inside a server. If a command is used wrongly, the bot replies with a message pointing to `!help` instead of failing silently.
 
+### Logging
+
+The bot writes a log to the terminal. Each line has the time, the level and where it came from:
+
+```text
+2026-11-05 06:11:34 INFO bot: !userinfo used by cursedarch in Bot testing space
+```
+
+| Level | What gets logged |
+| --- | --- |
+| `INFO` | The bot starting up, and every command that is used (who, which command, which server) |
+| `ERROR` | A command that failed in an unexpected way, with the full traceback |
+
+Mistakes by the user, like `!rule abc`, get a friendly reply in Discord but are not logged as errors. discord.py's own messages use the same format, because the bot turns off discord.py's separate log setup (`log_handler=None`) and uses one shared setup instead.
+
+On start-up you may see two `WARNING` lines about `PyNaCl` and `davey`. They only mean voice is not supported. This bot has no voice commands, so they are safe to ignore.
+
 ### Screenshots
 
 ![The help command](screenshots/help.png)
@@ -37,6 +54,7 @@ All commands start with `!`.
 | The banner picture shown with `!rules` | `assets/rules_banner.webp` (if the file is missing, the rules are sent without a picture) |
 | The embed colour, the bot description, the most dice `!roll` allows | The settings at the top of `bot.py` |
 | Which commands appear under which heading in `!help` | `HELP_CATEGORIES` in `bot.py` |
+| How much is logged, and the shape of each log line | `logging.basicConfig` in `bot.py` |
 
 A new command that isn't listed in `HELP_CATEGORIES` still appears in `!help`, under "Other".
 
@@ -82,7 +100,7 @@ Open `.env` and replace `your-token-here` with your bot's token. Then start the 
 python bot.py
 ```
 
-The terminal prints `Logged in as <bot name>` and the bot appears online. Type `!help` in a channel it can see. Stop it with `Ctrl+C`. The bot only responds while the script is running.
+The terminal prints a log line ending in `Logged in as <bot name>` and the bot appears online. Type `!help` in a channel it can see. Every command you use adds a line to the log. Stop it with `Ctrl+C`. The bot only responds while the script is running.
 
 **Keep the token private.** `.env` is listed in `.gitignore` so it isn't uploaded. If the token ever leaks, reset it on the Bot tab and the old one stops working.
 
@@ -91,18 +109,22 @@ The terminal prints `Logged in as <bot name>` and the bot appears online. Type `
 - The bot runs on your own computer, so it's only online while `bot.py` is running.
 - It uses `!` commands, which need the Message Content intent. Discord's newer slash commands (`/help`) aren't added yet.
 - Everything is held in the code and files. There's no database, so nothing is remembered between runs.
-- Errors and command use aren't logged to a file yet.
+- The log only goes to the terminal. It is not saved to a file, so it is gone when the terminal closes.
+- The log says a command was used, not that it worked. A command with a bad argument is still logged as used.
 - No automated tests.
 
 ## What I learned
 
-**What I practised:** `async` and `await`, building a bot with discord.py, making embeds, keeping a secret token out of Git with a `.env` file, and writing friendly error messages.
+**What I practised:** `async` and `await`, building a bot with discord.py, making embeds, keeping a secret token out of Git with a `.env` file, writing friendly error messages, and logging.
 
 **Rebuilding Elibot:** my old bot was lost with a wiped account, so I rebuilt it from scratch and added more commands, input checking and a help command.
+
+**Logging:** I replaced `print` with the `logging` module. Each line now has a time and a level, so I can tell normal events (`INFO`) from real problems (`ERROR`). Every start-up line showed twice at first, because discord.py has its own log setup and mine ran as well. Passing `log_handler=None` to `bot.run` fixed it. I also learned that `exc_info` puts the whole traceback in the log, where `print` gave only one short line.
 
 **Ideas for later:**
 
 - Slash commands as well as `!` commands
 - Hosting it so it stays online all the time
 - Splitting the commands into cogs
+- Saving the log to a file
 - More commands, like a poll or a reminder
